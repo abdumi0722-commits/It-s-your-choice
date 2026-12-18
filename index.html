@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Выбор за тобой...</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Montserrat:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #030305;
+            color: #e0e0e0;
+            font-family: 'Montserrat', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Фон с падающими частицами / звездами */
+        #bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* Загадочное свечение по бокам */
+        .glow-left {
+            position: fixed;
+            top: 50%;
+            left: -10%;
+            width: 40vw;
+            height: 40vw;
+            background: radial-gradient(circle, rgba(0, 140, 255, 0.15) 0%, rgba(0,0,0,0) 70%);
+            transform: translateY(-50%);
+            z-index: 1;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+        }
+
+        .glow-right {
+            position: fixed;
+            top: 50%;
+            right: -10%;
+            width: 40vw;
+            height: 40vw;
+            background: radial-gradient(circle, rgba(255, 30, 50, 0.15) 0%, rgba(0,0,0,0) 70%);
+            transform: translateY(-50%);
+            z-index: 1;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+        }
+
+        .container {
+            position: relative;
+            z-index: 2;
+            text-align: center;
+            max-width: 900px;
+            width: 92%;
+            padding: 20px;
+        }
+
+        .subtitle {
+            font-size: 0.9rem;
+            letter-spacing: 5px;
+            text-transform: uppercase;
+            color: #888;
+            margin-bottom: 12px;
+            animation: fadeIn 2s ease;
+        }
+
+        h1 {
+            font-family: 'Cinzel', serif;
+            font-size: clamp(1.8rem, 4vw, 3rem);
+            font-weight: 800;
+            letter-spacing: 3px;
+            margin-bottom: 35px;
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.2);
+            animation: fadeInDown 1.5s ease;
+        }
+
+        .scene {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 40px;
+            flex-wrap: wrap;
+        }
+
+        /* Карточки выбора (Таблетки) */
+        .pill-card {
+            position: relative;
+            width: 280px;
+            padding: 35px 25px;
+            border-radius: 20px;
+            background: rgba(15, 15, 20, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            text-decoration: none;
+            color: inherit;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* Сама 3D-таблетка */
+        .pill {
+            width: 90px;
+            height: 36px;
+            border-radius: 50px;
+            margin-bottom: 25px;
+            position: relative;
+            box-shadow: inset 0 -4px 10px rgba(0,0,0,0.6), inset 0 4px 10px rgba(255,255,255,0.4);
+            transition: transform 0.4s ease, box-shadow 0.4s ease;
+        }
+
+        .pill::after {
+            content: '';
+            position: absolute;
+            top: 6px;
+            left: 15px;
+            width: 60px;
+            height: 8px;
+            border-radius: 10px;
+            background: linear-gradient(90deg, rgba(255,255,255,0.7), rgba(255,255,255,0.1));
+        }
+
+        /* Синяя таблетка (БАО) */
+        .pill-blue .pill {
+            background: linear-gradient(135deg, #00c6ff, #0044ff);
+            box-shadow: 0 0 25px rgba(0, 140, 255, 0.6), inset 0 -4px 10px rgba(0,0,0,0.5);
+        }
+
+        .pill-blue:hover {
+            transform: translateY(-10px) scale(1.03);
+            border-color: rgba(0, 162, 255, 0.6);
+            box-shadow: 0 15px 40px rgba(0, 110, 255, 0.3);
+        }
+
+        .pill-blue:hover .pill {
+            transform: rotate(-15deg) scale(1.1);
+            box-shadow: 0 0 40px rgba(0, 180, 255, 0.9);
+        }
+
+        .pill-blue .place-name {
+            color: #4db8ff;
+            text-shadow: 0 0 15px rgba(0, 140, 255, 0.5);
+        }
+
+        /* Красная таблетка (Ой-Карагай) */
+        .pill-red .pill {
+            background: linear-gradient(135deg, #ff416c, #c0001a);
+            box-shadow: 0 0 25px rgba(255, 30, 50, 0.6), inset 0 -4px 10px rgba(0,0,0,0.5);
+        }
+
+        .pill-red:hover {
+            transform: translateY(-10px) scale(1.03);
+            border-color: rgba(255, 50, 70, 0.6);
+            box-shadow: 0 15px 40px rgba(255, 30, 50, 0.3);
+        }
+
+        .pill-red:hover .pill {
+            transform: rotate(15deg) scale(1.1);
+            box-shadow: 0 0 40px rgba(255, 50, 70, 0.9);
+        }
+
+        .pill-red .place-name {
+            color: #ff5c72;
+            text-shadow: 0 0 15px rgba(255, 30, 50, 0.5);
+        }
+
+        .place-name {
+            font-family: 'Cinzel', serif;
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 10px;
+            letter-spacing: 2px;
+        }
+
+        .place-desc {
+            font-size: 0.85rem;
+            color: #a0a0a0;
+            line-height: 1.5;
+        }
+
+        /* Эффект загрузки при переходе */
+        #overlay {
+            position: fixed;
+            inset: 0;
+            background: #000;
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.6s ease;
+        }
+
+        #overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        #overlay-text {
+            font-family: 'Cinzel', serif;
+            font-size: 1.5rem;
+            letter-spacing: 3px;
+            text-align: center;
+            padding: 0 20px;
+        }
+
+        .footer-note {
+            margin-top: 45px;
+            font-size: 0.8rem;
+            color: #555;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (max-width: 650px) {
+            .scene {
+                gap: 20px;
+            }
+            .pill-card {
+                width: 100%;
+                max-width: 320px;
+                padding: 25px 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="bg-canvas"></canvas>
+    <div class="glow-left" id="glowLeft"></div>
+    <div class="glow-right" id="glowRight"></div>
+
+    <div class="container">
+        <div class="subtitle">У тебя есть только одна попытка</div>
+        <h1>КУДА МЫ ОТПРАВИМСЯ?</h1>
+
+        <div class="scene">
+            <!-- Синяя таблетка: БАО -->
+            <div class="pill-card pill-blue" onclick="makeChoice('blue')" onmouseenter="hoverSide('left')" onmouseleave="resetGlow()">
+                <div class="pill"></div>
+                <div class="place-name">Б А О</div>
+                <p class="place-desc">Холодный воздух, бирюзовая гладь и тишина заоблачных гор. Путь к спокойствию.</p>
+            </div>
+
+            <!-- Красная таблетка: Ой-Карагай -->
+            <div class="pill-card pill-red" onclick="makeChoice('red')" onmouseenter="hoverSide('right')" onmouseleave="resetGlow()">
+                <div class="pill"></div>
+                <div class="place-name">ОЙ-КАРАГАЙ</div>
+                <p class="place-desc">Лесная сказка, адреналин, уютные домики и драйв. Путь к приключениям.</p>
+            </div>
+        </div>
+
+        <div class="footer-note">Выбор необратим • Он сразу отправится мне</div>
+    </div>
+
+    <!-- Экран перехода -->
+    <div id="overlay">
+        <div id="overlay-text"></div>
+    </div>
+
+    <script>
+        // ==========================================
+        // ЗАМЕНИ "ТВОЙ_ЮЗЕРНЕЙМ" НА СВОЙ НИК В TELEGRAM (без @)
+        // ==========================================
+        const TELEGRAM_USERNAME = "@Aaaaaaaaaaaaaaaaaaaaaaaaaa111"; 
+
+        function makeChoice(choice) {
+            const overlay = document.getElementById('overlay');
+            const overlayText = document.getElementById('overlay-text');
+            let message = "";
+
+            if (choice === 'blue') {
+                overlayText.style.color = "#4db8ff";
+                overlayText.innerText = "СИНЯЯ ТАБЛЕТКА ПРИНЯТА...\nМАРШРУТ: БАО";
+                message = "Я выбрала синюю таблетку 💙 Поехали на БАО!";
+            } else {
+                overlayText.style.color = "#ff5c72";
+                overlayText.innerText = "КРАСНАЯ ТАБЛЕТКА ПРИНЯТА...\nМАРШРУТ: ОЙ-КАРАГАЙ";
+                message = "Я выбрала красную таблетку ❤️ Поехали в Ой-Карагай!";
+            }
+
+            overlay.classList.add('active');
+
+            // Автоматический переход в Telegram с подставленным текстом
+            const tgLink = `https://t.me/${TELEGRAM_USERNAME}?text=${encodeURIComponent(message)}`;
+            
+            setTimeout(() => {
+                window.location.href = tgLink;
+            }, 1300);
+        }
+
+        // Интерактивное свечение фона
+        function hoverSide(side) {
+            if (side === 'left') {
+                document.getElementById('glowLeft').style.opacity = '1';
+                document.getElementById('glowRight').style.opacity = '0.2';
+            } else {
+                document.getElementById('glowRight').style.opacity = '1';
+                document.getElementById('glowLeft').style.opacity = '0.2';
+            }
+        }
+
+        function resetGlow() {
+            document.getElementById('glowLeft').style.opacity = '0.7';
+            document.getElementById('glowRight').style.opacity = '0.7';
+        }
+
+        // Анимация загадочных частиц на фоне
+        const canvas = document.getElementById('bg-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        for (let i = 0; i < 65; i++) {
+            particles.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+                r: Math.random() * 1.8 + 0.4,
+                vx: (Math.random() - 0.5) * 0.3,
+                vy: (Math.random() - 0.5) * 0.3,
+                alpha: Math.random() * 0.6 + 0.2
+            });
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => {
+                p.x += p.vx;
+                p.y += p.vy;
+                if (p.x < 0) p.x = canvas.width;
+                if (p.x > canvas.width) p.x = 0;
+                if (p.y < 0) p.y = canvas.height;
+                if (p.y > canvas.height) p.y = 0;
+
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(255, 255, 255, ${p.alpha})`;
+                ctx.fill();
+            });
+            requestAnimationFrame(animate);
+        }
+        animate();
+    </script>
+</body>
+</html>
